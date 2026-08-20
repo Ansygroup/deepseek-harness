@@ -38,3 +38,8 @@ apps/web/dist/
 worktrees/
 .agents/worktrees/
 .typert-*/
+
+# Local offline mock LLM server test artifacts
+mock_llm_hits.log
+mock_last_request.json
+mock_all_requests.log
