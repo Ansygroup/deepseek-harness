@@ -1,0 +1,43 @@
+# Interactive REPL with Mock LLM for testing
+
+- id: system-prompt
+  config:
+    persona: >-
+      You are a coding agent powered by the {{model}} model. Your working directory is {{cwd}}.
+      Help the user with their coding tasks.
+
+- id: hmr
+  disabled: true
+
+- id: llm-pi-ai
+  config:
+    providers:
+      mock:
+        displayName: Mock LLM
+        apiKeyEnv: MOCK_API_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:8000/v1
+        models:
+          - id: mock-model
+            contextWindow: 131072
+
+- id: agent-default-model
+  config:
+    provider: mock
+    model: mock-model
+
+- id: tools
+  config:
+    mode: native
+
+- insert:
+    - id: interactive-startup
+      name: '@deepseek-ai/dsh-interactive/startup'
+
+    - id: interactive-runner
+      name: '@deepseek-ai/dsh-interactive'
+      inject: [interactiveStartup]
+      config:
+        resume: !!js ctx.interactiveStartup.resume || ''
+        initialTask: !!js ctx.interactiveStartup.initialTask || ''
+        sessionId: !!js ctx.interactiveStartup.sessionId || ''

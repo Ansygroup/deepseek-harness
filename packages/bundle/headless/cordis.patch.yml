@@ -1,33 +1,43 @@
-# The dsh-headless bundle patch: one-shot task mode directly over dsh-base.
-# It mounts no Host, HTTP server, Web runtime, or browser plugin. An ordinary
-# provider plugin injects `cmdlineArgs`, parses the task positional
-# (`dsh --profile headless "<task>"`) and this app's --help, then the direct
-# driver creates an Agent through the core registry and prints its durable result.
+# Headless mode — minimal system prompt
 
 - id: system-prompt
   config:
     persona: >-
       You are a coding agent powered by the {{model}} model. Your working directory is {{cwd}}.
+      Help the user with their coding tasks. Use the available tools to read, write, and run code.
+      Ask clarifying questions when needed.
 
-# The shared module-reload HMR row stays off; the launcher's watch-only
-# fallback still keeps the user patch layers live until the run exits.
 - id: hmr
   disabled: true
 
+- id: llm-pi-ai
+  config:
+    providers:
+      google:
+        displayName: Google Gemini
+        apiKeyEnv: GEMINI_API_KEY
+        api: openai-completions
+        baseURL: https://generativelanguage.googleapis.com/v1beta/openai
+        models:
+          - id: gemini-2.5-flash
+            contextWindow: 1048576
+
+- id: agent-default-model
+  config:
+    provider: google
+    model: gemini-2.5-flash
+
 - id: tools
   config:
-    # Keep the same temporary process-wide Code Mode opt-in as the Web surface.
-    mode: !!js process.env.DSH_TOOLS_MODE
+    mode: native
 
 - insert:
-    # Code Mode is a core execution capability, not a Web component.
     - id: code-runtime
       name: '@deepseek-ai/dsh-code-runtime-worker-thread'
 
     - id: headless-startup
       name: '@deepseek-ai/dsh-headless/startup'
 
-    # Reads its task from the ordinary headlessStartup provider.
     - id: headless-runner
       name: '@deepseek-ai/dsh-headless'
       inject: [headlessStartup]
