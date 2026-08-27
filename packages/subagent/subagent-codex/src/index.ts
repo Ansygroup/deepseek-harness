@@ -52,21 +52,28 @@ class CodexProvider implements SubagentProvider {
   constructor(
     private readonly ctx: Context,
     private readonly config: ResolvedConfig,
+    private readonly worktreeResolver?: { acquire(prefix: string, cwd: string): Promise<string>; dispose(path: string): Promise<void> },
   ) {}
 
-  start(request: ResolvedSubagentStartRequest) {
+  async start(request: ResolvedSubagentStartRequest) {
     const parentCwd = request.parent.session.header.cwd
     if (parentCwd === undefined) {
       throw new Error(
         'subagent-codex: no working directory for the child — delegate from a parent session that has one',
       )
     }
+    // Isolate the run in its own git worktree when the resolver is available.
+    let cwd = resolveChildCwd('subagent-codex', undefined, parentCwd)
+    const disposeWorktree = async (): Promise<void> => {
+      if (this.worktreeResolver !== undefined) {
+        await this.worktreeResolver.dispose(cwd)
+      }
+    }
+    if (this.worktreeResolver !== undefined) {
+      cwd = await this.worktreeResolver.acquire('subagent-codex', parentCwd)
+    }
     const spec: CodexRunSpec = {
-      cwd: resolveChildCwd(
-        'subagent-codex',
-        undefined,
-        parentCwd,
-      ),
+      cwd,
       env: this.config.env,
       disposeGraceMs: this.config.disposeGraceMs,
       spawn: spawnSpec => this.ctx.subprocess.spawn(spawnSpec),
@@ -75,6 +82,7 @@ class CodexProvider implements SubagentProvider {
           `subagent-codex: child run failed (${stopReason}): ${error.message}`,
         )
       },
+      disposeWorktree,
     }
     return startCodexRun(request, spec)
   }
@@ -84,9 +92,17 @@ class CodexProvider implements SubagentProvider {
  * Register the fixed `codex` provider.
  * @param ctx - context carrying shared subagent and subprocess services.
  * @param config - explicit child environment and disposal grace.
+ * @param worktreeResolver - optional git-worktree resolver for run isolation.
  */
-export function apply(ctx: Context, config: Config): void {
-  const resolved = config as ResolvedConfig
+export function apply(
+  ctx: Context,
+  config: Config,
+  worktreeResolver?: { acquire(prefix: string, cwd: string): Promise<string>; dispose(path: string): Promise<void> },
+): void {
+  const resolved: ResolvedConfig = {
+    env: config.env ?? {},
+    disposeGraceMs: config.disposeGraceMs ?? DEFAULT_DISPOSE_GRACE_MS,
+  }
   assertPositiveFinite(
     'subagent-codex',
     'disposeGraceMs',
@@ -97,5 +113,5 @@ export function apply(ctx: Context, config: Config): void {
       `subagent-codex: disposeGraceMs must be no greater than ${MAX_TIMER_DELAY_MS}`,
     )
   }
-  ctx.subagents.registerProvider(new CodexProvider(ctx, resolved))
+  ctx.subagents.registerProvider(new CodexProvider(ctx, resolved, worktreeResolver))
 }

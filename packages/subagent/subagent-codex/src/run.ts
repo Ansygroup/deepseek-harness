@@ -53,6 +53,8 @@ export interface CodexRunSpec {
   readonly spawn: (spec: SubprocessSpawnSpec) => SubprocessHandle
   /** Diagnostic sink for a post-publication error flattened into a result. */
   readonly onError?: (error: Error, stopReason: SubagentStopReason) => void
+  /** Optional git-worktree cleanup run after the child process is released. */
+  readonly disposeWorktree?: () => Promise<void>
 }
 
 function thrown(value: unknown): Error {
@@ -195,6 +197,9 @@ export async function startCodexRun(
     signal: request.signal,
     onAbort,
     requestCancel,
-    teardown: disposeProcess,
+    teardown: async () => {
+      await disposeProcess()
+      await spec.disposeWorktree?.()
+    },
   })
 }
