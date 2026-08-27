@@ -5,11 +5,19 @@ import { WorktreeCwdResolver } from '../src/resolver.ts'
 /** Minimal Cordis-shaped context stub that records the effect registration. */
 function makeCtx() {
   const effects: Array<() => void> = []
-  const ctx = {
+  const ctx: Record<string, unknown> = {
     effect(fn: () => void) {
       const dispose = fn() ?? (() => {})
       effects.push(dispose)
       return dispose
+    },
+    reflect: {
+      provide(name: string, value: unknown) {
+        ctx[name] = value
+        return () => {
+          Reflect.deleteProperty(ctx, name)
+        }
+      },
     },
   }
   return { ctx: ctx as unknown as Parameters<typeof apply>[0], effects }

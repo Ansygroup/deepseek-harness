@@ -31,18 +31,21 @@ function fakeWorktreeResolver() {
   }
 }
 
-function makeCtx(_worktree: ReturnType<typeof fakeWorktreeResolver> | undefined) {
+function makeCtx(worktree: ReturnType<typeof fakeWorktreeResolver> | undefined) {
   const resolveExecutable = vi.fn(async () => '/native/claude')
   const registered: unknown[] = []
-  const ctx = {
+  const ctx: Record<string, unknown> = {
     logger: { warn: vi.fn() },
     subprocess: { resolveExecutable },
     subagents: {
       registerProvider: (p: unknown) => registered.push(p),
       getProvider: () => registered[0],
     },
-  } as unknown as Parameters<typeof claudeCode.apply>[0]
-  return { ctx, resolveExecutable, registered }
+    get: (name: string) => (ctx as Record<string, unknown>)[name],
+    reflect: { get: (name: string) => (ctx as Record<string, unknown>)[name] },
+  }
+  if (worktree !== undefined) ctx.worktreeResolver = worktree
+  return { ctx: ctx as unknown as Parameters<typeof claudeCode.apply>[0], resolveExecutable, registered }
 }
 
 const request = {
@@ -55,7 +58,7 @@ describe('subagent-claude-code worktree isolation', () => {
   it('acquires a worktree when the resolver is present and disposes it on teardown', async () => {
     const wt = fakeWorktreeResolver()
     const { ctx } = makeCtx(wt)
-    ;(claudeCode.apply as (ctx: unknown, config: unknown, wt?: unknown) => void)(ctx, { env: {}, disposeGraceMs: 3000 }, wt)
+    claudeCode.apply(ctx, { env: {}, disposeGraceMs: 3000 })
     const provider = (ctx as unknown as { subagents: { getProvider(): SubagentProvider } }).subagents.getProvider()
     const run = await provider.start(request)
     expect(wt.calls.acquire).toEqual(['/repo'])

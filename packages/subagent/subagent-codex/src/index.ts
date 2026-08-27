@@ -97,7 +97,6 @@ class CodexProvider implements SubagentProvider {
 export function apply(
   ctx: Context,
   config: Config,
-  worktreeResolver?: { acquire(prefix: string, cwd: string): Promise<string>; dispose(path: string): Promise<void> },
 ): void {
   const resolved: ResolvedConfig = {
     env: config.env ?? {},
@@ -113,5 +112,9 @@ export function apply(
       `subagent-codex: disposeGraceMs must be no greater than ${MAX_TIMER_DELAY_MS}`,
     )
   }
+  // Read the optional worktree resolver published by @deepseek-ai/dsh-subagent-worktree.
+  const worktreeResolver = ctx.reflect.get(
+    'worktreeResolver',
+  ) as { acquire(prefix: string, cwd: string): Promise<string>; dispose(path: string): Promise<void> } | undefined
   ctx.subagents.registerProvider(new CodexProvider(ctx, resolved, worktreeResolver))
 }

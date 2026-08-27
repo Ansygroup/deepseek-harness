@@ -91,6 +91,14 @@
 - id: subagent
   name: '@deepseek-ai/dsh-subagent'
 
+# Git-worktree isolation for out-of-process subagents (claude-code/codex).
+# Provides `worktreeResolver`; the out-of-process providers acquire a worktree
+# per run when this is present and fall back to the parent cwd when it is not.
+- id: subagent-worktree
+  name: '@deepseek-ai/dsh-subagent-worktree'
+  config:
+    baseDir: .dsh-wt
+
 - id: subagent-spawn-in-process
   name: '@deepseek-ai/dsh-subagent-spawn-in-process'
   config:

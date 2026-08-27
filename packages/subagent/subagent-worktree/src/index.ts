@@ -32,10 +32,7 @@ export function apply(ctx: Context, config: Config): void {
     if (config.baseDir !== undefined) resolverConfig.baseDir = config.baseDir
     if (config.git !== undefined) resolverConfig.git = config.git
     const resolver = new WorktreeCwdResolver(resolverConfig)
-    // Attach to the context so providers can read `ctx.worktreeResolver`.
-    ;(ctx as unknown as { worktreeResolver: WorktreeCwdResolver }).worktreeResolver = resolver
-    return () => {
-      delete (ctx as unknown as { worktreeResolver?: WorktreeCwdResolver }).worktreeResolver
-    }
+    // Publish as a context service so out-of-process providers can inject it.
+    return ctx.reflect.provide('worktreeResolver', resolver)
   })
 }
