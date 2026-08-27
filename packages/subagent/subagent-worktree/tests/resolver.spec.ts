@@ -27,11 +27,11 @@ describe('WorktreeCwdResolver', () => {
     const path = await resolver.acquire('p', '/repo')
     expect(path).toMatch(/wt-[0-9a-f]{8}$/)
     expect(git.calls.length).toBe(1)
-    expect(git.calls[0][0]).toBe('/repo')
-    expect(git.calls[0][1][0]).toBe('worktree')
-    expect(git.calls[0][1][1]).toBe('add')
-    expect(git.calls[0][1][2]).toBe('--detach')
-    expect(git.calls[0][1][3]).toBe(path)
+    expect(git.calls[0]?.[0]).toBe('/repo')
+    expect(git.calls[0]?.[1][0]).toBe('worktree')
+    expect(git.calls[0]?.[1][1]).toBe('add')
+    expect(git.calls[0]?.[1][2]).toBe('--detach')
+    expect(git.calls[0]?.[1][3]).toBe(path)
   })
 
   it('rejects a relative parent cwd', async () => {

@@ -7,7 +7,7 @@ function makeCtx() {
   const effects: Array<() => void> = []
   const ctx = {
     effect(fn: () => void) {
-      const dispose = fn()
+      const dispose = fn() ?? (() => {})
       effects.push(dispose)
       return dispose
     },
@@ -30,7 +30,7 @@ describe('subagent-worktree plugin', () => {
     // The context key carries the configured baseDir.
     expect((attached as unknown as { baseDir: string }).baseDir).toBe('custom-wt')
     // Running the disposer (returned by ctx.effect) detaches the resolver.
-    const dispose = effects[0]
+    const dispose = effects[0] ?? (() => {})
     dispose()
     expect((ctx as unknown as { worktreeResolver?: WorktreeCwdResolver }).worktreeResolver).toBeUndefined()
   })

@@ -55,7 +55,7 @@ describe('subagent-claude-code worktree isolation', () => {
   it('acquires a worktree when the resolver is present and disposes it on teardown', async () => {
     const wt = fakeWorktreeResolver()
     const { ctx } = makeCtx(wt)
-    claudeCode.apply(ctx, { env: {}, disposeGraceMs: 3000 }, wt)
+    ;(claudeCode.apply as (ctx: unknown, config: unknown, wt?: unknown) => void)(ctx, { env: {}, disposeGraceMs: 3000 }, wt)
     const provider = (ctx as unknown as { subagents: { getProvider(): SubagentProvider } }).subagents.getProvider()
     const run = await provider.start(request)
     expect(wt.calls.acquire).toEqual(['/repo'])
