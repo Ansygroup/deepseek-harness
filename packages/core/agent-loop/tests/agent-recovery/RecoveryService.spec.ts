@@ -38,7 +38,7 @@ describe('RecoveryService', () => {
     const { store } = await makeStore()
     const service = new RecoveryService({ store })
 
-    const state: AgentState = { status: 'stepping', stepIndex: 2 }
+    const state: AgentState = { status: 'stepping', stepIndex: 2, modelCallStartTime: 1000 }
     await service.saveCheckpoint('conv-1', state, [
       { role: 'user', content: 'hi' },
     ])
@@ -66,7 +66,7 @@ describe('RecoveryService', () => {
     const service = new RecoveryService({ store })
 
     await service.saveCheckpoint('conv-1', { status: 'idle' }, [])
-    await service.saveCheckpoint('conv-1', { status: 'stepping', stepIndex: 1 }, [])
+    await service.saveCheckpoint('conv-1', { status: 'stepping', stepIndex: 1, modelCallStartTime: 1000 }, [])
     await service.saveCheckpoint('conv-1', { status: 'idle' }, [])
 
     const recovered = await service.recover('conv-1')

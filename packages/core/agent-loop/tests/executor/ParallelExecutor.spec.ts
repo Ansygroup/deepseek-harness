@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ParallelExecutor, type ExecutorOptions, type ExecutionResult } from '../../src/executor/index.ts'
+import { ParallelExecutor, type ExecutorOptions } from '../../src/executor/index.ts'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -10,14 +10,14 @@ import { ParallelExecutor, type ExecutorOptions, type ExecutionResult } from '..
  * Used to simulate real tool calls without any external dependency.
  */
 function slowResolve<T>(delayMs: number, value: T): Promise<T> {
-  return new Promise(resolve => setTimeout(() => resolve(value), delayMs))
+  return new Promise(resolve => setTimeout(() => { resolve(value) }, delayMs))
 }
 
 /**
  * Produce an async function that rejects with `error` after `delayMs`.
  */
 function slowReject(delayMs: number, error: Error): Promise<never> {
-  return new Promise((_, reject) => setTimeout(() => reject(error), delayMs))
+  return new Promise((_, reject) => setTimeout(() => { reject(error) }, delayMs))
 }
 
 // ---------------------------------------------------------------------------
@@ -65,8 +65,8 @@ describe('ParallelExecutor', () => {
 
     const results = await ex.execute(calls)
     expect(results).toHaveLength(1)
-    expect(results[0].result).toBeUndefined()
-    expect(results[0].error).toBeUndefined()
+    expect(results[0]?.result).toBeUndefined()
+    expect(results[0]?.error).toBeUndefined()
   })
 
   // --- execute - fault isolation ---
@@ -160,7 +160,7 @@ describe('ParallelExecutor', () => {
     const ex = new ParallelExecutor(opts)
 
     // Mutate the caller-owned object — must not leak into the instance.
-    opts.maxConcurrency = 999 as any
+    opts.maxConcurrency = 999
 
     expect(ex.options.maxConcurrency).toBe(2)
 

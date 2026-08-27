@@ -18,7 +18,7 @@ describe('nextState — pure transition function', () => {
     )
     expect(nextState(idle, { type: 'RESET' })).toEqual({ status: 'idle' })
     expect(nextState(idle, { type: 'PRE_STEP' })).toBeUndefined()
-    expect(nextState(idle, { type: 'TOOL_COMPLETE' })).toBeUndefined()
+    expect(nextState(idle, { type: 'TOOL_COMPLETE', callId: 'x' })).toBeUndefined()
   })
 
   // --- claiming ---
@@ -38,6 +38,7 @@ describe('nextState — pure transition function', () => {
       expect.objectContaining({
         status: 'stepping',
         stepIndex: 3,
+        // oxlint-disable-next-line typescript/no-unsafe-assignment
         modelCallStartTime: expect.any(Number),
       }),
     )
@@ -72,6 +73,7 @@ describe('nextState — pure transition function', () => {
     expect(turnStop).toEqual(
       expect.objectContaining({
         status: 'turn_stopping',
+        // oxlint-disable-next-line typescript/no-unsafe-assignment
         turnDuration: expect.any(Number),
       }),
     )
@@ -104,6 +106,7 @@ describe('nextState — pure transition function', () => {
       expect.objectContaining({
         status: 'stepping',
         stepIndex: 1,
+        // oxlint-disable-next-line typescript/no-unsafe-assignment
         modelCallStartTime: expect.any(Number),
       }),
     )
@@ -158,6 +161,7 @@ describe('nextState — pure transition function', () => {
       expect.objectContaining({
         status: 'stepping',
         stepIndex: 0,
+        // oxlint-disable-next-line typescript/no-unsafe-assignment
         modelCallStartTime: expect.any(Number),
       }),
     )
@@ -251,6 +255,7 @@ describe('AgentStateMachine', () => {
       expect.objectContaining({
         status: 'stepping',
         stepIndex: 0,
+        // oxlint-disable-next-line typescript/no-unsafe-assignment
         modelCallStartTime: expect.any(Number),
       }),
     )
@@ -321,14 +326,14 @@ describe('AgentStateMachine', () => {
   // --- rejected transitions ---
   it('rejects invalid transitions and throws with REJECTED_TRANSITION', () => {
     const sm = new AgentStateMachine()
-    expect(() => sm.transition({ type: 'TOOL_COMPLETE' })).toThrow()
-    expect(() => sm.transition({ type: 'TOOL_COMPLETE' })).toThrowError(
+    expect(() => sm.transition({ type: 'TOOL_COMPLETE', callId: 'x' })).toThrow()
+    expect(() => sm.transition({ type: 'TOOL_COMPLETE', callId: 'x' })).toThrow(
       expect.objectContaining({ name: REJECTED_TRANSITION }),
     )
 
     sm.transition({ type: 'CLAIM' })
     expect(() => sm.transition({ type: 'CLAIM' })).toThrow()
-    expect(() => sm.transition({ type: 'CLAIM' })).toThrowError(
+    expect(() => sm.transition({ type: 'CLAIM' })).toThrow(
       expect.objectContaining({ name: REJECTED_TRANSITION }),
     )
   })
@@ -336,7 +341,7 @@ describe('AgentStateMachine', () => {
   it('rejectTransitionError includes fromState and event on the error', () => {
     const sm = new AgentStateMachine()
     sm.transition({ type: 'CLAIM' })
-    const _claiming = sm.currentState
+    void sm.currentState
     try {
       sm.transition({ type: 'PRE_STEP' }) // valid — no error thrown from claiming
       // CLAIM → PRE_STEP is a valid transition, so no throw here.
@@ -454,11 +459,11 @@ describe('AgentStateMachine', () => {
       },
     ]
 
-    for (const { label, events } of buildPaths) {
+    for (const { events } of buildPaths) {
       const sm = new AgentStateMachine()
       for (const ev of events) sm.transition(ev)
       sm.transition({ type: 'RESET' })
-      expect(sm.currentState).toEqual({ status: 'idle' }, `RESET from ${label}`)
+      expect(sm.currentState).toEqual({ status: 'idle' })
     }
   })
 
@@ -540,7 +545,7 @@ describe('AgentStateMachine', () => {
 
     // disposing one leaves the other intact
     const handles = [sm.onStateChange(fn), sm.onStateChange(fn)]
-    handles[0].dispose()
+    handles[0]?.dispose()
     sm.transition({ type: 'RESET' })
     // 3 remaining registrations (original handle 1, handle 2, handles[1])
     expect(calls.filter(c => c === 'hit').length).toBe(5) // 2 + 3
