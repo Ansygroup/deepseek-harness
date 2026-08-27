@@ -1,0 +1,83 @@
+import { describe, expect, it, vi } from 'vitest'
+import * as claudeCode from '../src/index.ts'
+import type { SubagentProvider, ResolvedSubagentStartRequest } from '@deepseek-ai/dsh-subagent'
+
+// Mock the run module so we never cross the real SDK boundary.
+vi.mock('../src/run.ts', () => ({
+  DEFAULT_DISPOSE_GRACE_MS: 3000,
+  startClaudeCodeRun: vi.fn(async (_request: unknown, spec: { cwd: string; disposeWorktree: () => Promise<void> }) => ({
+    id: 'run-1',
+    localAgent: undefined,
+    result: Promise.resolve({ output: [], stopReason: 'completed' }),
+    dispose: vi.fn(async () => {
+      await spec.disposeWorktree()
+    }),
+  })),
+}))
+
+/** Fake worktree resolver that records acquire/dispose calls. */
+function fakeWorktreeResolver() {
+  const calls = { acquire: [] as string[], dispose: [] as string[] }
+  return {
+    calls,
+    acquire: vi.fn(async (_prefix: string, cwd: string) => {
+      const wt = `${cwd}/.dsh-wt/wt-fake`
+      calls.acquire.push(cwd)
+      return wt
+    }),
+    dispose: vi.fn(async (path: string) => {
+      calls.dispose.push(path)
+    }),
+  }
+}
+
+function makeCtx(_worktree: ReturnType<typeof fakeWorktreeResolver> | undefined) {
+  const resolveExecutable = vi.fn(async () => '/native/claude')
+  const registered: unknown[] = []
+  const ctx = {
+    logger: { warn: vi.fn() },
+    subprocess: { resolveExecutable },
+    subagents: {
+      registerProvider: (p: unknown) => registered.push(p),
+      getProvider: () => registered[0],
+    },
+  } as unknown as Parameters<typeof claudeCode.apply>[0]
+  return { ctx, resolveExecutable, registered }
+}
+
+const request = {
+  prompt: [{ type: 'text', text: 'do it' }],
+  parent: { session: { header: { cwd: '/repo' } } },
+  signal: new AbortController().signal,
+} as unknown as ResolvedSubagentStartRequest
+
+describe('subagent-claude-code worktree isolation', () => {
+  it('acquires a worktree when the resolver is present and disposes it on teardown', async () => {
+    const wt = fakeWorktreeResolver()
+    const { ctx } = makeCtx(wt)
+    claudeCode.apply(ctx, { env: {}, disposeGraceMs: 3000 }, wt)
+    const provider = (ctx as unknown as { subagents: { getProvider(): SubagentProvider } }).subagents.getProvider()
+    const run = await provider.start(request)
+    expect(wt.calls.acquire).toEqual(['/repo'])
+    await run.dispose()
+    expect(wt.calls.dispose).toEqual(['/repo/.dsh-wt/wt-fake'])
+  })
+
+  it('falls back to the parent cwd when no resolver is present', async () => {
+    const { ctx } = makeCtx(undefined)
+    claudeCode.apply(ctx, { env: {}, disposeGraceMs: 3000 })
+    const provider = (ctx as unknown as { subagents: { getProvider(): SubagentProvider } }).subagents.getProvider()
+    const run = await provider.start(request)
+    expect(run).toBeDefined()
+    await run.dispose()
+  })
+
+  it('resolves config defaults via the ?? branches (env/disposeGraceMs absent)', async () => {
+    const { ctx } = makeCtx(undefined)
+    claudeCode.apply(ctx, {})
+    const provider = (ctx as unknown as { subagents: { getProvider(): SubagentProvider } }).subagents.getProvider()
+    const run = await provider.start(request)
+    expect(run).toBeDefined()
+    await run.dispose()
+  })
+})
