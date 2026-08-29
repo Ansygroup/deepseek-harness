@@ -54,6 +54,8 @@ export interface ClaudeCodeRunSpec {
   readonly spawn: (spec: SubprocessSpawnSpec) => SubprocessHandle
   /** Diagnostic sink for a post-publication error flattened into a result. */
   readonly onError?: (error: Error, stopReason: SubagentStopReason) => void
+  /** Optional worktree cleanup run after the child process is gone. */
+  readonly disposeWorktree?: () => Promise<void>
 }
 
 function thrown(value: unknown): Error {
@@ -258,7 +260,6 @@ export async function startClaudeCodeRun(
         )
       }
     }
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- the request can abort while process cleanup is awaited.
     if (cancelledBeforeCleanup || request.signal.aborted) {
       throw new Error('subagent-claude-code: request was aborted before SDK startup')
     }
@@ -282,9 +283,9 @@ export async function startClaudeCodeRun(
     signal: request.signal,
     onAbort,
     requestCancel,
-    teardown: () => disposeClaudeCodeChild(
-      publishedQuery,
-      publishedChild,
-    ),
+    teardown: async () => {
+      await disposeClaudeCodeChild(publishedQuery, publishedChild)
+      await spec.disposeWorktree?.()
+    },
   })
 }

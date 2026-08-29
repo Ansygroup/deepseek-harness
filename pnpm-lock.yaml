@@ -7406,6 +7406,22 @@ importers:
         specifier: workspace:^
         version: link:../tool-subagent
 
+  packages/subagent/subagent-worktree:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-invariants':
+        specifier: workspace:^
+        version: link:../../runtime-diagnostics/invariants
+      '@deepseek-ai/dsh-subagent':
+        specifier: workspace:^
+        version: link:../subagent
+
   packages/subagent/tool-subagent:
     dependencies:
       '@deepseek-ai/schemastery':

@@ -36,8 +36,8 @@ export const NO_START_CAPABILITIES: SubagentCapabilities = Object.freeze({
  * @param name - the config field name, for the diagnostic.
  * @param value - the configured value.
  */
-export function assertPositiveFinite(prefix: string, name: string, value: number): void {
-  if (!Number.isFinite(value) || value <= 0) {
+export function assertPositiveFinite(prefix: string, name: string, val: number): void {
+  if (!Number.isFinite(val) || val <= 0) {
     throw new Error(`${prefix}: ${name} must be a positive finite number`)
   }
 }

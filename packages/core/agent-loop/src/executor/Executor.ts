@@ -1,5 +1,3 @@
-import type { AgentState } from '../agent-state-machine/states.ts'
-
 // ---------------------------------------------------------------------------
 // Public types
 // ---------------------------------------------------------------------------
@@ -66,8 +64,8 @@ function createSemaphore(): {
       })
     },
     release(): void {
-      if (waiters.length > 0) {
-        const next = waiters.shift()!
+      const next = waiters.shift()
+      if (next) {
         next.resolve()
       } else {
         available++
@@ -128,7 +126,7 @@ export class ParallelExecutor {
       semaphore.release()
     }
 
-    const pending: PendingTask[] = tasks.map(task => {
+    const pending: PendingTask[] = tasks.map((task) => {
       const promise = (async (): Promise<unknown> => {
         await semaphore.acquire()
         try {

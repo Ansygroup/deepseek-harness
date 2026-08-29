@@ -28,6 +28,8 @@ import {
 } from './adapter.ts'
 import type { DeepSeekCatalogModel, DeepSeekConnectionOptions } from './adapter.ts'
 
+export { DeepSeekClient } from './client.ts'
+export type { DeepSeekStreamCompleteEvent, DeepSeekStreamOptions, DeepSeekStreamStartEvent } from './client.ts'
 export {
   DEFAULT_CONTEXT_WINDOW,
   DEFAULT_MAX_TOKENS,
