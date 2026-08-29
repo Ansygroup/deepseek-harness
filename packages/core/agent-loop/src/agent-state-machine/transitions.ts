@@ -83,7 +83,7 @@ function idleTransitions(_state: IdleState, event: StateEvent): AgentState | und
   }
 }
 
-function claimingTransitions(state: AgentState, event: StateEvent): AgentState | undefined {
+function claimingTransitions(_state: AgentState, event: StateEvent): AgentState | undefined {
   switch (event.type) {
     case 'PRE_STEP':
       return { status: 'pre_step', stepIndex: 0 }
@@ -151,7 +151,7 @@ function toolExecutingTransitions(state: AgentState, event: StateEvent): AgentSt
       return { status: 'tool_executing', stepIndex: s.stepIndex, pendingTools: [...s.pendingTools, event.callId] }
     }
     case 'TURN_STOP':
-      return { status: 'turn_stopping' }
+      return { status: 'turn_stopping', turnDuration: 0 }
     case 'RESET':
       return { status: 'idle' }
     default:
@@ -174,7 +174,7 @@ function awaitingApprovalTransitions(state: AgentState, event: StateEvent): Agen
       }
     }
     case 'TURN_STOP': {
-      return { status: 'turn_stopping' }
+      return { status: 'turn_stopping', turnDuration: 0 }
     }
     case 'RESET':
       return { status: 'idle' }

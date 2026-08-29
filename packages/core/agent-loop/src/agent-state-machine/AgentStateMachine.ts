@@ -79,7 +79,7 @@ export function rejectTransitionError(from: AgentState, event: StateEvent): Erro
  */
 export class AgentStateMachine {
   /** The current machine state; always a valid {@link AgentState}. */
-  readonly currentState: AgentState
+  currentState: AgentState
 
   // Internal listener store: keyed by numeric handle id, value is the active
   // entry.  We use a plain Map (not a private field) because the `dispose()`
