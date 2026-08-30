@@ -29,6 +29,7 @@ const GIT_ENV = {
   GIT_TERMINAL_PROMPT: '0',
   GCM_INTERACTIVE: 'never',
   GCM_NONINTERACTIVE: 'true',
+  LEFTHOOK: '0',
 };
 
 function git(args, opts = {}) {
