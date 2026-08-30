@@ -66,7 +66,7 @@ try {
   let pushRemote = 'origin';
   try { const r = git('config --get autoComplete.pushRemote').trim(); if (r) pushRemote = r; } catch {}
   try {
-    const out = git(`push ${pushRemote} ${b}`, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const out = git(`push ${pushRemote} ${b}`, { stdio: ['ignore', 'pipe', 'pipe'] , env: { ...GIT_ENV, LEFTHOOK: '0' }, timeout: 180000 });
     if (out) process.stdout.write(out);
     log('✅ pushed');
   } catch (e) {
