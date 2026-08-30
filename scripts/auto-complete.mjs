@@ -6,6 +6,10 @@
  *   - git remote reachable        → commit + push pending work
  * Idempotent and prompt-free. Safe to run with stdin = /dev/null (cron).
  *
+ * Hardened for Windows Git Credential Manager: all git invocations run with
+ * GCM_INTERACTIVE=never so a missing TTY never crashes the process, and the
+ * script always exits 0 on an expected skip (no auth / unreachable remote).
+ *
  * Usage: node generic-auto-complete.mjs   (run inside the target repo)
  */
 import { readFileSync, existsSync } from 'node:fs';
@@ -19,13 +23,20 @@ const envPath = resolve(root, '.env');
 
 function log(m) { console.log(`[auto ${new Date().toISOString()}] ${m}`); }
 
-// Run a git command prompt-free and tty-free (works under cron / no stdin).
+// Prompt-free / tty-free env for every git invocation (cron-safe on Windows GCM).
+const GIT_ENV = {
+  ...process.env,
+  GIT_TERMINAL_PROMPT: '0',
+  GCM_INTERACTIVE: 'never',
+  GCM_NONINTERACTIVE: 'true',
+};
+
 function git(args, opts = {}) {
   return execSync(`git ${args}`, {
     cwd: root,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    env: GIT_ENV,
     ...opts,
   });
 }
@@ -48,13 +59,21 @@ try {
     git('add -A');
     git('-c user.email="ansy0@ansygroup.com" -c user.name="ansy0" commit -q -m "chore: auto-complete pending work"');
     log('✅ committed pending work');
+  } else {
+    log('no pending work to commit');
   }
   const b = git('branch --show-current').trim();
   let pushRemote = 'origin';
   try { const r = git('config --get autoComplete.pushRemote').trim(); if (r) pushRemote = r; } catch {}
-  git(`push ${pushRemote} ${b}`, { stdio: ['ignore', 'inherit', 'inherit'] });
-  log('✅ pushed');
+  try {
+    const out = git(`push ${pushRemote} ${b}`, { stdio: ['ignore', 'pipe', 'pipe'] });
+    if (out) process.stdout.write(out);
+    log('✅ pushed');
+  } catch (e) {
+    const msg = String(e.stderr || e.stdout || e.message).split('\n').filter(Boolean).slice(0, 3).join(' | ');
+    log(`⚠ push skipped (no auth / unreachable): ${msg}`);
+  }
 } catch (e) {
-  log(`⚠ push skipped (no auth / unreachable): ${String(e.message).split('\n')[0]}`);
+  log(`⚠ git step failed: ${String(e.message).split('\n')[0]}`);
 }
 log('done.');
