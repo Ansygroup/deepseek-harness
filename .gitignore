@@ -43,3 +43,6 @@ worktrees/
 mock_llm_hits.log
 mock_last_request.json
 mock_all_requests.log
+
+# transient runtime logs auto-picked-up by scripts/auto-complete.mjs (git add -A)
+*.log
