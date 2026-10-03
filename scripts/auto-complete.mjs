@@ -33,7 +33,9 @@ const GIT_ENV = {
 };
 
 function git(args, opts = {}) {
-  return execSync(`git ${args}`, {
+  // Windows git 2.53 intermittently fails the TLS handshake to github.com
+  // ("Failed to connect to github.com port 443"). Force HTTP/1.1 for every call.
+  return execSync(`git -c http.version=HTTP/1.1 ${args}`, {
     cwd: root,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
