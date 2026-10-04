@@ -71,7 +71,7 @@ try {
   // Transient TLS/connect failures to github.com are common on this host
   // (git's HTTP/2 stack intermittently times out on :443). Retry with
   // backoff before declaring a skip, so a blip never strands a commit.
-  const TRANSIENT = /Failed to connect to .* port 443|Connection timed out|early EOF|Connection reset|tls handshake|SSL_ERROR|remote end hung up|The remote end closed/i;
+  const TRANSIENT = /Failed to connect to|Connection timed out|Operation timed out|early EOF|Connection reset|tls handshake|SSL_ERROR|remote end hung up|The remote end closed|empty reply from server/i;
   const PUSH_TIMEOUT = 180000;
   const RETRIES = 4;
   let pushed = false;
