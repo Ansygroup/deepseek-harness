@@ -68,14 +68,33 @@ try {
   const b = git('branch --show-current').trim();
   let pushRemote = 'origin';
   try { const r = git('config --get autoComplete.pushRemote').trim(); if (r) pushRemote = r; } catch {}
-  try {
-    const out = git(`push ${pushRemote} ${b}`, { stdio: ['ignore', 'pipe', 'pipe'] , env: { ...GIT_ENV, LEFTHOOK: '0' }, timeout: 180000 });
-    if (out) process.stdout.write(out);
-    log('✅ pushed');
-  } catch (e) {
-    const msg = String(e.stderr || e.stdout || e.message).split('\n').filter(Boolean).slice(0, 3).join(' | ');
-    log(`⚠ push skipped (no auth / unreachable): ${msg}`);
+  // Transient TLS/connect failures to github.com are common on this host
+  // (git's HTTP/2 stack intermittently times out on :443). Retry with
+  // backoff before declaring a skip, so a blip never strands a commit.
+  const TRANSIENT = /Failed to connect to .* port 443|Connection timed out|early EOF|Connection reset|tls handshake|SSL_ERROR|remote end hung up|The remote end closed/i;
+  const PUSH_TIMEOUT = 180000;
+  const RETRIES = 4;
+  let pushed = false;
+  let lastMsg = '';
+  for (let attempt = 1; attempt <= RETRIES; attempt++) {
+    try {
+      const out = git(`push ${pushRemote} ${b}`, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...GIT_ENV, LEFTHOOK: '0' }, timeout: PUSH_TIMEOUT });
+      if (out) process.stdout.write(out);
+      log(`✅ pushed (attempt ${attempt}/${RETRIES})`);
+      pushed = true;
+      break;
+    } catch (e) {
+      lastMsg = String(e.stderr || e.stdout || e.message).split('\n').filter(Boolean).slice(0, 3).join(' | ');
+      if (attempt === RETRIES || !TRANSIENT.test(lastMsg)) {
+        if (attempt === RETRIES) lastMsg = `gave up after ${RETRIES} attempts — ${lastMsg}`;
+        break;
+      }
+      const waitMs = 5000 * attempt;
+      log(`⚠ push attempt ${attempt}/${RETRIES} transient failure; retrying in ${waitMs / 1000}s`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs);
+    }
   }
+  if (!pushed) log(`⚠ push skipped (no auth / unreachable): ${lastMsg}`);
 } catch (e) {
   log(`⚠ git step failed: ${String(e.message).split('\n')[0]}`);
 }
